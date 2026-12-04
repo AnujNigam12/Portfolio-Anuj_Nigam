@@ -471,24 +471,15 @@ const Home = () => {
         transition={{ duration: 0.7, ease: 'easeOut' }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
       >
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between gap-4">
-          <div className="text-left">
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">Featured Projects</h2>
-            <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm sm:text-base max-w-xl">
-              Key applications designed and developed end-to-end.
-            </p>
-          </div>
-          <Link
-            to="/projects"
-            className="text-blue-500 hover:text-blue-600 font-bold text-sm flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-950/40 transition"
-          >
-            <span>View All Projects</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+        <div className="text-left">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white">Featured Projects</h2>
+          <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm sm:text-base max-w-xl">
+            Key applications designed and developed end-to-end.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {projects.map((project, projIdx) => (
+          {projects.slice(0, 3).map((project, projIdx) => (
             <motion.div
               key={project._id || project.slug}
               initial={{ opacity: 0, y: 30 }}
@@ -559,6 +550,18 @@ const Home = () => {
             </motion.div>
           ))}
         </div>
+
+        {projects.length > 0 && (
+          <div className="flex justify-center pt-4">
+            <Link
+              to="/projects"
+              className="min-h-[44px] px-8 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base shadow-lg shadow-blue-500/25 flex items-center gap-2 transition transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              <span>Show more</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        )}
       </motion.section>
 
       {/* EXPERIENCE SECTION (HORIZONTAL TIMELINE & HOTSPOTS) */}
