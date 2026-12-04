@@ -66,13 +66,28 @@ const ProjectDetail = () => {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <Link
-        to="/projects"
-        className="inline-flex items-center gap-2 text-sm font-semibold text-gray-600 dark:text-gray-400 hover:text-blue-500 transition"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Projects</span>
-      </Link>
+      {/* Sticky top bar: Back (left) + Live Demo (right) - navbar ke neeche fixed rehta hai */}
+      <div className="sticky top-20 z-40 flex items-center justify-between gap-3 pointer-events-none">
+        <Link
+          to="/projects"
+          className="pointer-events-auto inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-card text-sm font-semibold text-gray-700 dark:text-gray-300 hover:text-blue-500 transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Projects</span>
+        </Link>
+
+        {project.liveUrl && (
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pointer-events-auto px-4 py-2 rounded-xl bg-blue-600 text-white font-semibold text-sm flex items-center gap-2 shadow-lg shadow-blue-500/30 hover:bg-blue-700 transition"
+          >
+            <ExternalLink className="w-4 h-4" />
+            <span>Live Demo</span>
+          </a>
+        )}
+      </div>
 
       <div className="glass-card rounded-3xl overflow-hidden">
         <div className="h-64 sm:h-96 relative bg-gray-900 overflow-hidden">
@@ -124,8 +139,8 @@ const ProjectDetail = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-4 pt-6 border-t border-gray-200 dark:border-gray-800">
-            {project.githubUrl && (
+          {project.githubUrl && (
+            <div className="flex flex-wrap gap-4 pt-6 border-t border-gray-200 dark:border-gray-800">
               <a
                 href={project.githubUrl}
                 target="_blank"
@@ -135,20 +150,8 @@ const ProjectDetail = () => {
                 <Github className="w-4 h-4" />
                 <span>View GitHub Repository</span>
               </a>
-            )}
-
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-6 py-3 rounded-xl bg-blue-600 text-white font-semibold text-sm flex items-center gap-2 hover:bg-blue-700 transition"
-              >
-                <ExternalLink className="w-4 h-4" />
-                <span>Live Demo</span>
-              </a>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
