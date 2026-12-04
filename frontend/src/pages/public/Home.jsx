@@ -4,6 +4,9 @@ import { motion } from 'framer-motion';
 import API from '../../services/api';
 import { useApi } from '../../services/dataCache';
 import { SkeletonGrid, ServerWakingNotice } from '../../components/LoadingSpinner';
+
+// Featured cards me sirf itni technologies dikhengi, baki "..." me
+const MAX_VISIBLE_TECH = 4;
 import {
   Github,
   Linkedin,
@@ -462,7 +465,7 @@ const Home = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: projIdx * 0.1 }}
-              className="glass-card rounded-2xl overflow-hidden flex flex-col group hover:shadow-2xl hover:border-blue-500/50 transition duration-300"
+              className="glass-card relative rounded-2xl overflow-hidden flex flex-col group hover:shadow-2xl hover:border-blue-500/50 transition duration-300"
             >
               <div className="h-48 overflow-hidden relative bg-gray-800">
                 <img
@@ -481,7 +484,12 @@ const Home = () => {
               <div className="p-6 flex-1 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
                   <h3 className="text-xl font-bold text-gray-900 dark:text-white group-hover:text-blue-500 transition">
-                    <Link to={`/projects/${project.slug}`}>{project.title}</Link>
+                    <Link
+                      to={`/projects/${project.slug}`}
+                      className="after:content-[''] after:absolute after:inset-0 after:z-0 focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500 after:rounded-2xl"
+                    >
+                      {project.title}
+                    </Link>
                   </h3>
                   <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-3">
                     {project.shortDescription || project.description}
@@ -490,7 +498,7 @@ const Home = () => {
 
                 <div className="space-y-4 pt-2">
                   <div className="flex flex-wrap gap-1.5">
-                    {project.technologies?.map((tech) => (
+                    {project.technologies?.slice(0, MAX_VISIBLE_TECH).map((tech) => (
                       <span
                         key={tech}
                         className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300"
@@ -498,6 +506,14 @@ const Home = () => {
                         {tech}
                       </span>
                     ))}
+                    {project.technologies?.length > MAX_VISIBLE_TECH && (
+                      <span
+                        title={`+${project.technologies.length - MAX_VISIBLE_TECH} more technologies`}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-300"
+                      >
+                        ...
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-gray-800 text-xs font-bold">
@@ -506,7 +522,7 @@ const Home = () => {
                         href={project.githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-gray-700 dark:text-gray-300 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+                        className="relative z-10 min-h-[36px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-gray-700 dark:text-gray-300 hover:text-blue-500 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
                       >
                         <Github className="w-4 h-4" />
                         <span>Code</span>
@@ -515,7 +531,7 @@ const Home = () => {
 
                     <Link
                       to={`/projects/${project.slug}`}
-                      className="min-h-[36px] flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition"
+                      className="relative z-10 min-h-[36px] flex items-center gap-1 px-3 py-1.5 rounded-lg text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition"
                     >
                       <span>Details</span>
                       <ArrowRight className="w-3.5 h-3.5" />
