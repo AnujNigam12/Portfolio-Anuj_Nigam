@@ -1,27 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import API from '../../services/api';
+import React from 'react';
+import { useApi } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Briefcase, Calendar, MapPin, CheckCircle2 } from 'lucide-react';
 
 const ExperiencePage = () => {
-  const [experience, setExperience] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchExp = async () => {
-      try {
-        const res = await API.get('/experience');
-        if (res.data.success) {
-          setExperience(res.data.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchExp();
-  }, []);
+  const { data: experience, loading } = useApi('/experience', []);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -35,7 +18,7 @@ const ExperiencePage = () => {
       </div>
 
       {loading ? (
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       ) : (
         <div className="space-y-8 relative before:absolute before:inset-0 before:left-8 sm:before:left-1/2 before:-translate-x-1/2 before:w-0.5 before:bg-gradient-to-b before:from-blue-500 before:via-indigo-500 before:to-purple-500">
           {experience.map((exp, idx) => (

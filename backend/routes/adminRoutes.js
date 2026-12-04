@@ -28,6 +28,7 @@ const {
   triggerGitHubSync,
   triggerLeetCodeSync,
   getSyncLogs,
+  getAdminSettings,
   updateSiteSettings,
 } = require('../controllers/adminController');
 
@@ -79,6 +80,7 @@ router.post('/sync/leetcode', triggerLeetCodeSync);
 router.get('/sync-logs', getSyncLogs);
 
 // Settings
+router.get('/settings', getAdminSettings);
 router.put('/settings', updateSiteSettings);
 
 module.exports = router;

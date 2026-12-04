@@ -1,27 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import API from '../../services/api';
+import React from 'react';
+import { useApi } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Award, ExternalLink, Calendar, Clock, CheckCircle2 } from 'lucide-react';
 
 const CertificationsPage = () => {
-  const [certs, setCerts] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchCerts = async () => {
-      try {
-        const res = await API.get('/certifications');
-        if (res.data.success) {
-          setCerts(res.data.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchCerts();
-  }, []);
+  const { data: certs, loading } = useApi('/certifications', []);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -35,7 +18,7 @@ const CertificationsPage = () => {
       </div>
 
       {loading ? (
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {certs.map((cert) => (

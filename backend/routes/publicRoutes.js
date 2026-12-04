@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const rateLimit = require('express-rate-limit');
 const {
+  getBootstrap,
+  getAvatar,
   getProjects,
   getProjectById,
   getSkills,
@@ -24,6 +26,8 @@ const contactLimiter = rateLimit({
   },
 });
 
+router.get('/bootstrap', getBootstrap);
+router.get('/settings/avatar', getAvatar);
 router.get('/projects', getProjects);
 router.get('/projects/:id', getProjectById);
 router.get('/skills', getSkills);

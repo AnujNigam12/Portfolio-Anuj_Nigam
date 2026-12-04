@@ -1,28 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import API from '../../services/api';
+import React, { useState } from 'react';
+import { useApi } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Cpu, Terminal, Code2, Layers, Database, Brain, Cloud, Wrench, BarChart3 } from 'lucide-react';
 
 const SkillsPage = () => {
-  const [skills, setSkills] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: skills, loading } = useApi('/skills', []);
   const [activeCategory, setActiveCategory] = useState('All');
-
-  useEffect(() => {
-    const fetchSkills = async () => {
-      try {
-        const res = await API.get('/skills');
-        if (res.data.success) {
-          setSkills(res.data.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchSkills();
-  }, []);
 
   const categories = ['All', ...new Set(skills.map((s) => s.category))];
 
@@ -79,7 +62,7 @@ const SkillsPage = () => {
       </div>
 
       {loading ? (
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(skillsByCategory).map(([category, items]) => {

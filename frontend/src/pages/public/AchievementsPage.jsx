@@ -1,27 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import API from '../../services/api';
+import React from 'react';
+import { useApi } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Trophy, Shield, Calendar, ExternalLink } from 'lucide-react';
 
 const AchievementsPage = () => {
-  const [achievements, setAchievements] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const fetchAch = async () => {
-      try {
-        const res = await API.get('/achievements');
-        if (res.data.success) {
-          setAchievements(res.data.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchAch();
-  }, []);
+  const { data: achievements, loading } = useApi('/achievements', []);
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
@@ -35,7 +18,7 @@ const AchievementsPage = () => {
       </div>
 
       {loading ? (
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {achievements.map((ach) => (

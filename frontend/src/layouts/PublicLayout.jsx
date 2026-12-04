@@ -1,25 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import API from '../services/api';
+import { useApi } from '../services/dataCache';
 
 const PublicLayout = () => {
-  const [settings, setSettings] = useState(null);
-
-  useEffect(() => {
-    const fetchSettings = async () => {
-      try {
-        const res = await API.get('/settings');
-        if (res.data.success) {
-          setSettings(res.data.data);
-        }
-      } catch (err) {
-        console.error('Failed to load settings:', err.message);
-      }
-    };
-    fetchSettings();
-  }, []);
+  const { data: settings } = useApi('/settings');
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50 dark:bg-[#0b0f19] text-gray-900 dark:text-gray-100 transition-colors">

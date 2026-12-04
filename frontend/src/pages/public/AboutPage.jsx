@@ -19,7 +19,7 @@ const AboutPage = () => {
       </div>
 
       {/* Main Profile Glass Card */}
-      <div className="glass-card rounded-3xl p-8 sm:p-12 shadow-xl">
+      <div className="glass-card rounded-3xl p-5 sm:p-8 lg:p-12 shadow-xl">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 items-center">
           <div className="lg:col-span-1 flex flex-col items-center text-center space-y-4">
             <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-full p-1.5 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-2xl">
@@ -79,7 +79,7 @@ const AboutPage = () => {
 
               <div className="p-4 rounded-2xl bg-gray-100/80 dark:bg-gray-800/60 space-y-1">
                 <span className="text-xs font-bold text-gray-500 uppercase">Email Contact</span>
-                <a href={`mailto:${settings?.email}`} className="block font-bold text-blue-500 hover:underline">
+                <a href={`mailto:${settings?.email}`} className="block font-bold text-blue-500 hover:underline break-all">
                   {settings?.email || 'anujnig.07@gmail.com'}
                 </a>
               </div>

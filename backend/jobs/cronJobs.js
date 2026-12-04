@@ -1,4 +1,5 @@
 const cron = require('node-cron');
+const axios = require('axios');
 const { syncGitHubData } = require('../services/githubService');
 const { syncLeetCodeData } = require('../services/leetcodeService');
 
@@ -26,6 +27,22 @@ const initCronJobs = () => {
       console.error('[Cron] LeetCode sync error:', err.message);
     }
   });
+
+  // Keep-alive: free hosting tiers (e.g. Render) put the server to sleep after ~15 minutes
+  // without traffic, so the next visitor waits 30-60s for a cold start. Pinging our own public
+  // /health URL every 10 minutes keeps the instance warm. It only runs when a public URL is
+  // known (Render sets RENDER_EXTERNAL_URL automatically; use SELF_URL elsewhere).
+  const selfUrl = (process.env.SELF_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/$/, '');
+  if (selfUrl && process.env.KEEP_ALIVE !== 'false') {
+    console.log(`[Cron Jobs] Keep-alive enabled for ${selfUrl}`);
+    cron.schedule('*/10 * * * *', async () => {
+      try {
+        await axios.get(`${selfUrl}/health`, { timeout: 15000 });
+      } catch (err) {
+        console.warn('[Cron] Keep-alive ping failed:', err.message);
+      }
+    });
+  }
 };
 
 module.exports = { initCronJobs };

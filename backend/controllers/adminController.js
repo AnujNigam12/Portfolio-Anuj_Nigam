@@ -398,14 +398,35 @@ const getSyncLogs = async (req, res) => {
   }
 };
 
+// Site Settings (raw, for the admin form: includes the full profile image data)
+const getAdminSettings = async (req, res) => {
+  try {
+    let settings = await SiteSettings.findOne().lean();
+    if (!settings) {
+      settings = (await SiteSettings.create({})).toObject();
+    }
+    res.status(200).json({ success: true, data: settings });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 // Site Settings Update
 const updateSiteSettings = async (req, res) => {
   try {
+    const update = { ...req.body };
+
+    // The public API exposes the stored photo as a URL. If that URL is sent back unchanged,
+    // keep the stored image instead of overwriting it with the link.
+    if (typeof update.profileImageUrl === 'string' && update.profileImageUrl.includes('/api/settings/avatar')) {
+      delete update.profileImageUrl;
+    }
+
     let settings = await SiteSettings.findOne();
     if (!settings) {
-      settings = await SiteSettings.create(req.body);
+      settings = await SiteSettings.create(update);
     } else {
-      settings = await SiteSettings.findByIdAndUpdate(settings._id, req.body, {
+      settings = await SiteSettings.findByIdAndUpdate(settings._id, update, {
         new: true,
         runValidators: true,
       });
@@ -447,5 +468,6 @@ module.exports = {
   triggerGitHubSync,
   triggerLeetCodeSync,
   getSyncLogs,
+  getAdminSettings,
   updateSiteSettings,
 };

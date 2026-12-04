@@ -1,36 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import API from '../../services/api';
+import React from 'react';
+import { useApi } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Github, Code2, ExternalLink, Star, GitFork, BookOpen, Trophy } from 'lucide-react';
 
 const CodingProfilesPage = () => {
-  const [githubStats, setGithubStats] = useState(null);
-  const [leetcodeStats, setLeetcodeStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: githubStats, loading: githubLoading } = useApi('/github');
+  const { data: leetcodeStats, loading: leetcodeLoading } = useApi('/leetcode');
 
-  useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const [ghRes, lcRes] = await Promise.allSettled([
-          API.get('/github'),
-          API.get('/leetcode'),
-        ]);
-
-        if (ghRes.status === 'fulfilled' && ghRes.value.data.success) setGithubStats(ghRes.value.data.data);
-        if (lcRes.status === 'fulfilled' && lcRes.value.data.success) setLeetcodeStats(lcRes.value.data.data);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchStats();
-  }, []);
-
-  if (loading) {
+  if (githubLoading || leetcodeLoading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       </div>
     );
   }
@@ -48,8 +28,8 @@ const CodingProfilesPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* GitHub Detailed Card */}
-        <div className="glass-card p-8 rounded-3xl space-y-6">
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
+        <div className="glass-card p-5 sm:p-8 rounded-3xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-4">
             <div className="flex items-center gap-3">
               <div className="p-3.5 rounded-2xl bg-gray-800 text-white">
                 <Github className="w-7 h-7" />
@@ -119,8 +99,8 @@ const CodingProfilesPage = () => {
         </div>
 
         {/* LeetCode Detailed Card */}
-        <div className="glass-card p-8 rounded-3xl space-y-6">
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
+        <div className="glass-card p-5 sm:p-8 rounded-3xl space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 dark:border-gray-800 pb-4">
             <div className="flex items-center gap-3">
               <div className="p-3.5 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
                 <Code2 className="w-7 h-7" />

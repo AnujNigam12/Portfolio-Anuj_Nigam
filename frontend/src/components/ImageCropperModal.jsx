@@ -116,7 +116,9 @@ const ImageCropperModal = ({ isOpen, onClose, imageSrc, onCropComplete }) => {
 
     ctx.drawImage(img, x, y, width, height);
 
-    const croppedDataUrl = outputCanvas.toDataURL('image/png');
+    // WebP keeps the circular transparency but is ~10x smaller than PNG for photos,
+    // which keeps the stored profile image (and every page that shows it) light.
+    const croppedDataUrl = outputCanvas.toDataURL('image/webp', 0.85);
     onCropComplete(croppedDataUrl);
     onClose();
   };
