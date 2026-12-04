@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminHeader from '../../components/AdminHeader';
+import AdminFilterBar, { useAdminFilter, joinSearch, NoResults } from '../../components/AdminFilterBar';
 import API from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Mail, Check, Trash2, Clock } from 'lucide-react';
@@ -44,12 +45,30 @@ const AdminMessages = () => {
     }
   };
 
+  const { query, setQuery, tab, setTab, tabs, filtered, isFiltering, reset } = useAdminFilter(messages, {
+    searchText: (m) => joinSearch(m.name, m.email, m.subject, m.message),
+    getTabs: () => [
+      { value: 'all', label: 'All', match: () => true },
+      { value: 'unread', label: 'Unread', match: (m) => m.status === 'unread' },
+      { value: 'read', label: 'Read', match: (m) => m.status !== 'unread' },
+    ],
+  });
+
   return (
     <div className="flex-1 flex flex-col min-w-0">
       <AdminHeader title="Messages Inbox" />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Received Contact Messages ({messages.length})</h2>
+        <h2 className="text-xl font-bold text-gray-900 dark:text-white">Received Contact Messages ({isFiltering ? `${filtered.length} of ${messages.length}` : messages.length})</h2>
+
+        <AdminFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Search by name, email, subject or message..."
+          tabs={tabs}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
 
         {loading ? (
           <LoadingSpinner size="lg" />
@@ -58,9 +77,11 @@ const AdminMessages = () => {
             <Mail className="w-12 h-12 text-gray-400 mx-auto mb-3" />
             <p>No messages received yet.</p>
           </div>
+        ) : filtered.length === 0 ? (
+          <NoResults onReset={reset} />
         ) : (
           <div className="space-y-4">
-            {messages.map((msg) => (
+            {filtered.map((msg) => (
               <div
                 key={msg._id}
                 className={`bg-white dark:bg-gray-900 border rounded-2xl p-6 space-y-3 transition shadow-sm ${

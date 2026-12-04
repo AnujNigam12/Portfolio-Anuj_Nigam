@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminHeader from '../../components/AdminHeader';
+import AdminFilterBar, { useAdminFilter, joinSearch, NoResults } from '../../components/AdminFilterBar';
 import API from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import Modal from '../../components/Modal';
@@ -96,13 +97,25 @@ const AdminExperience = () => {
     }
   };
 
+  const { query, setQuery, tab, setTab, tabs, filtered, isFiltering, reset } = useAdminFilter(experience, {
+    searchText: (e) => joinSearch(e.role, e.company, e.location, e.startDate, e.endDate, e.description, e.technologies),
+    getTabs: () => {
+      const isCurrent = (e) => !e.endDate || /present|current|ongoing|now/i.test(e.endDate);
+      return [
+        { value: 'all', label: 'All', match: () => true },
+        { value: 'current', label: 'Current', match: isCurrent },
+        { value: 'past', label: 'Past', match: (e) => !isCurrent(e) },
+      ];
+    },
+  });
+
   return (
     <div className="flex-1 flex flex-col min-w-0">
       <AdminHeader title="Manage Experience" />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Experience Entries ({experience.length})</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Experience Entries ({isFiltering ? `${filtered.length} of ${experience.length}` : experience.length})</h2>
           <button
             onClick={() => handleOpenModal()}
             className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center gap-2 shadow-md"
@@ -112,11 +125,22 @@ const AdminExperience = () => {
           </button>
         </div>
 
+        <AdminFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Search by role, company, location or technology..."
+          tabs={tabs}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+
         {loading ? (
           <LoadingSpinner size="lg" />
+        ) : filtered.length === 0 ? (
+          <NoResults onReset={reset} />
         ) : (
           <div className="space-y-4">
-            {experience.map((exp) => (
+            {filtered.map((exp) => (
               <div key={exp._id} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6 flex items-start justify-between shadow-sm">
                 <div className="space-y-2 max-w-2xl">
                   <div>

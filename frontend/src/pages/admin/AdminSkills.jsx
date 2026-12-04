@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminHeader from '../../components/AdminHeader';
+import AdminFilterBar, { useAdminFilter, joinSearch, NoResults } from '../../components/AdminFilterBar';
 import API from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import Modal from '../../components/Modal';
@@ -92,13 +93,25 @@ const AdminSkills = () => {
     }
   };
 
+  const { query, setQuery, tab, setTab, tabs, filtered, isFiltering, reset } = useAdminFilter(skills, {
+    searchText: (s) => joinSearch(s.name, s.category, s.level),
+    getTabs: (list) => [
+      { value: 'all', label: 'All', match: () => true },
+      ...[...new Set(list.map((s) => s.category).filter(Boolean))].map((c) => ({
+        value: `cat:${c}`,
+        label: c,
+        match: (s) => s.category === c,
+      })),
+    ],
+  });
+
   return (
     <div className="flex-1 flex flex-col min-w-0">
       <AdminHeader title="Manage Skills" />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Skills List ({skills.length})</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Skills List ({isFiltering ? `${filtered.length} of ${skills.length}` : skills.length})</h2>
           <button
             onClick={() => handleOpenModal()}
             className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center gap-2 shadow-md shadow-blue-500/20"
@@ -108,8 +121,19 @@ const AdminSkills = () => {
           </button>
         </div>
 
+        <AdminFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Search skills by name, category or level..."
+          tabs={tabs}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+
         {loading ? (
           <LoadingSpinner size="lg" />
+        ) : filtered.length === 0 ? (
+          <NoResults onReset={reset} />
         ) : (
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
@@ -123,7 +147,7 @@ const AdminSkills = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                {skills.map((skill) => (
+                {filtered.map((skill) => (
                   <tr key={skill._id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
                     <td className="px-6 py-4 font-semibold text-gray-900 dark:text-white">{skill.name}</td>
                     <td className="px-6 py-4">

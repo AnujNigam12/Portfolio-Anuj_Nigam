@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminHeader from '../../components/AdminHeader';
+import AdminFilterBar, { useAdminFilter, joinSearch, NoResults } from '../../components/AdminFilterBar';
 import API from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import Modal from '../../components/Modal';
@@ -79,24 +80,47 @@ const AdminCertifications = () => {
     }
   };
 
+  const { query, setQuery, tab, setTab, tabs, filtered, isFiltering, reset } = useAdminFilter(certs, {
+    searchText: (c) => joinSearch(c.name, c.issuer, c.issueDate, c.duration, c.credentialId, c.description),
+    getTabs: (list) => [
+      { value: 'all', label: 'All', match: () => true },
+      ...[...new Set(list.map((c) => c.issuer).filter(Boolean))].map((issuer) => ({
+        value: `issuer:${issuer}`,
+        label: issuer,
+        match: (c) => c.issuer === issuer,
+      })),
+    ],
+  });
+
   return (
     <div className="flex-1 flex flex-col min-w-0">
       <AdminHeader title="Manage Certifications" />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Certifications ({certs.length})</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Certifications ({isFiltering ? `${filtered.length} of ${certs.length}` : certs.length})</h2>
           <button onClick={() => handleOpenModal()} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm flex items-center gap-2">
             <Plus className="w-4 h-4" />
             <span>Add Certification</span>
           </button>
         </div>
 
+        <AdminFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Search by name, issuer or credential ID..."
+          tabs={tabs}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+
         {loading ? (
           <LoadingSpinner size="lg" />
+        ) : filtered.length === 0 ? (
+          <NoResults onReset={reset} />
         ) : (
           <div className="space-y-4">
-            {certs.map((c) => (
+            {filtered.map((c) => (
               <div key={c._id} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 sm:p-6 flex items-center justify-between gap-3">
                 <div>
                   <h3 className="font-bold text-gray-900 dark:text-white text-base">{c.name}</h3>

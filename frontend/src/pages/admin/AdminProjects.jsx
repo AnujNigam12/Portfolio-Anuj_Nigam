@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AdminHeader from '../../components/AdminHeader';
+import AdminFilterBar, { useAdminFilter, joinSearch, NoResults } from '../../components/AdminFilterBar';
 import API from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import Modal from '../../components/Modal';
@@ -171,13 +172,26 @@ const AdminProjects = () => {
     }
   };
 
+  const { query, setQuery, tab, setTab, tabs, filtered, isFiltering, reset } = useAdminFilter(projects, {
+    searchText: (p) => joinSearch(p.title, p.shortDescription, p.description, p.status, p.technologies),
+    getTabs: (list) => [
+      { value: 'all', label: 'All', match: () => true },
+      { value: 'featured', label: 'Featured', match: (p) => !!p.featured },
+      ...[...new Set(list.map((p) => p.status).filter(Boolean))].map((s) => ({
+        value: `status:${s}`,
+        label: s,
+        match: (p) => p.status === s,
+      })),
+    ],
+  });
+
   return (
     <div className="flex-1 flex flex-col min-w-0">
       <AdminHeader title="Manage Projects" />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Project List</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Project List ({isFiltering ? `${filtered.length} of ${projects.length}` : projects.length})</h2>
           <button
             onClick={() => handleOpenModal()}
             className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm flex items-center gap-2 transition shadow-md shadow-blue-500/20"
@@ -187,8 +201,19 @@ const AdminProjects = () => {
           </button>
         </div>
 
+        <AdminFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Search by title, description, status or technology..."
+          tabs={tabs}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+
         {loading ? (
           <LoadingSpinner size="lg" />
+        ) : filtered.length === 0 ? (
+          <NoResults onReset={reset} />
         ) : (
           <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
@@ -204,7 +229,7 @@ const AdminProjects = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                  {projects.map((project) => (
+                  {filtered.map((project) => (
                     <tr key={project._id} className="hover:bg-gray-50/50 dark:hover:bg-gray-800/30">
                       <td className="px-6 py-4">
                         {project.imageUrl ? (

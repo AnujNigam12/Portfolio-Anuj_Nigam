@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import AdminHeader from '../../components/AdminHeader';
+import AdminFilterBar, { useAdminFilter, joinSearch, NoResults } from '../../components/AdminFilterBar';
 import API from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import Modal from '../../components/Modal';
@@ -75,24 +76,47 @@ const AdminAchievements = () => {
     }
   };
 
+  const { query, setQuery, tab, setTab, tabs, filtered, isFiltering, reset } = useAdminFilter(achievements, {
+    searchText: (a) => joinSearch(a.title, a.description, a.organization, a.position, a.date),
+    getTabs: (list) => {
+      const yearOf = (a) => ((a.date || '').match(/\d{4}/) || [])[0];
+      const years = [...new Set(list.map(yearOf).filter(Boolean))].sort((x, y) => y - x);
+      return [
+        { value: 'all', label: 'All', match: () => true },
+        ...years.map((y) => ({ value: `year:${y}`, label: y, match: (a) => yearOf(a) === y })),
+      ];
+    },
+  });
+
   return (
     <div className="flex-1 flex flex-col min-w-0">
       <AdminHeader title="Manage Achievements" />
 
       <main className="p-4 sm:p-6 lg:p-8 space-y-6 flex-1 overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Achievements & Leadership ({achievements.length})</h2>
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white">Achievements & Leadership ({isFiltering ? `${filtered.length} of ${achievements.length}` : achievements.length})</h2>
           <button onClick={() => handleOpenModal()} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-semibold text-sm flex items-center gap-2">
             <Plus className="w-4 h-4" />
             <span>Add Achievement</span>
           </button>
         </div>
 
+        <AdminFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          placeholder="Search by title, organization or description..."
+          tabs={tabs}
+          activeTab={tab}
+          onTabChange={setTab}
+        />
+
         {loading ? (
           <LoadingSpinner size="lg" />
+        ) : filtered.length === 0 ? (
+          <NoResults onReset={reset} />
         ) : (
           <div className="space-y-4">
-            {achievements.map((a) => (
+            {filtered.map((a) => (
               <div key={a._id} className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6 flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-gray-900 dark:text-white text-base">{a.title}</h3>

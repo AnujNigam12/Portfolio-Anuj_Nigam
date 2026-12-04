@@ -58,6 +58,13 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// API JSON must always be revalidated so admin changes show up immediately
+// (ETag still gives cheap 304s; the avatar route overrides this with its own long-lived header)
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-cache');
+  next();
+});
+
 // Routes
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));

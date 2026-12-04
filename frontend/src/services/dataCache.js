@@ -12,11 +12,14 @@ import API from './api';
  */
 
 const STORAGE_PREFIX = 'portfolio-cache:v1:';
+const INVALIDATED_KEY = 'portfolio-cache:invalidated-at'; // written by api.js after every admin write
 const FRESH_MS = 60 * 1000; // data younger than this is not re-requested
+const FOCUS_REFRESH_MS = 10 * 1000; // coming back to the tab refreshes data older than this
 
 const memory = new Map(); // key -> { data, ts }
 const listeners = new Map(); // key -> Set<(entry) => void>
 const inflight = new Map(); // id -> Promise
+let generation = 0; // bumped on every invalidation so responses that were already in flight are discarded
 
 // Field names in the /bootstrap response -> the endpoint each one replaces
 const BOOTSTRAP_FIELDS = {
@@ -49,15 +52,49 @@ const writeStored = (key, entry) => {
   }
 };
 
-export const getCached = (key) => {
-  if (memory.has(key)) return memory.get(key);
-  const stored = readStored(key);
-  if (stored && typeof stored.ts === 'number') {
-    memory.set(key, stored);
-    return stored;
+// When the admin panel last changed something. Cached data older than this is treated as missing.
+const invalidatedAt = () => {
+  try {
+    return Number(localStorage.getItem(INVALIDATED_KEY)) || 0;
+  } catch {
+    return 0;
   }
-  return null;
 };
+
+export const getCached = (key) => {
+  const entry = memory.get(key) || readStored(key);
+  if (!entry || typeof entry.ts !== 'number') return null;
+  if (entry.ts <= invalidatedAt()) {
+    memory.delete(key);
+    return null;
+  }
+  memory.set(key, entry);
+  return entry;
+};
+
+// Drop everything and quietly re-fetch whatever is currently on screen.
+const invalidateAll = () => {
+  generation += 1;
+  inflight.clear();
+  memory.clear();
+  try {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(STORAGE_PREFIX))
+      .forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // ignore
+  }
+  listeners.forEach((set, key) => {
+    if (set.size) refresh(key).catch(() => {});
+  });
+};
+
+// Another tab (e.g. the admin panel) changed something -> refresh this tab's data right away
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === INVALIDATED_KEY) invalidateAll();
+  });
+}
 
 const setCached = (key, data) => {
   const previous = memory.get(key) || readStored(key);
@@ -97,15 +134,19 @@ const dedupe = (id, factory) => {
 
 const fetchOne = (key) =>
   dedupe(key, async () => {
+    const startedIn = generation;
     const res = await withRetry(() => API.get(key));
     if (!res.data?.success) throw new Error(res.data?.message || `Failed to load ${key}`);
+    if (startedIn !== generation) return; // admin changed data meanwhile; a newer request is already running
     setCached(key, res.data.data);
   });
 
 export const prefetchBootstrap = () =>
   dedupe('__bootstrap__', async () => {
+    const startedIn = generation;
     const res = await withRetry(() => API.get('/bootstrap'));
     if (!res.data?.success) throw new Error(res.data?.message || 'Failed to load site data');
+    if (startedIn !== generation) return; // stale response, newer request is already running
     Object.entries(BOOTSTRAP_FIELDS).forEach(([field, key]) => {
       if (field in res.data.data) setCached(key, res.data.data[field]);
     });
@@ -145,9 +186,20 @@ export const useApi = (key, fallback = null) => {
       });
     }
 
+    // Coming back to this tab / window: pick up changes made elsewhere (e.g. admin on another device)
+    const revalidate = () => {
+      if (document.visibilityState === 'hidden') return;
+      const current = getCached(key);
+      if (!current || Date.now() - current.ts > FOCUS_REFRESH_MS) refresh(key).catch(() => {});
+    };
+    window.addEventListener('focus', revalidate);
+    document.addEventListener('visibilitychange', revalidate);
+
     return () => {
       active = false;
       listeners.get(key)?.delete(onUpdate);
+      window.removeEventListener('focus', revalidate);
+      document.removeEventListener('visibilitychange', revalidate);
     };
   }, [key]);
 
