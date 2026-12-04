@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { useTheme } from '../context/ThemeContext';
-import { Sun, Moon, Menu, X, Code2 } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
 
-const Navbar = () => {
-  const { theme, toggleTheme } = useTheme();
+const DEFAULT_AVATAR = 'https://api.dicebear.com/7.x/avataaars/svg?seed=AnujNigam';
+
+const navLinks = [
+  { name: 'Home', path: '/', end: true },
+  { name: 'About', path: '/about' },
+  { name: 'Projects', path: '/projects' },
+  { name: 'Experience', path: '/experience' },
+  { name: 'Education', path: '/education' },
+  { name: 'Contact', path: '/contact' },
+];
+
+const Navbar = ({ settings }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
@@ -17,26 +26,26 @@ const Navbar = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const navLinks = [
-    { name: 'Home', target: 'hero' },
-    { name: 'About', target: 'about' },
-    { name: 'Projects', target: 'projects' },
-    { name: 'Experience', target: 'experience' },
-    { name: 'Education', target: 'education' },
-    { name: 'Contact', target: 'contact' },
-  ];
-
-  const handleNavClick = (targetId) => {
+  // Close the mobile menu and start each page from the top when the route changes
+  useEffect(() => {
     setIsOpen(false);
-    if (location.pathname !== '/') {
-      window.location.href = `/#${targetId}`;
-      return;
-    }
-    const element = document.getElementById(targetId);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+    window.scrollTo({ top: 0, left: 0 });
+  }, [location.pathname]);
+
+  // `end` makes Home active only on "/", while /projects/:slug still keeps "Projects" highlighted
+  const desktopLinkClass = ({ isActive }) =>
+    `px-3 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 ${
+      isActive
+        ? 'bg-white dark:bg-gray-800 text-blue-600 dark:text-blue-400 shadow-sm'
+        : 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/50 dark:hover:bg-gray-800/50'
+    }`;
+
+  const mobileLinkClass = ({ isActive }) =>
+    `w-full text-left flex items-center px-4 py-3 rounded-xl text-sm font-semibold transition ${
+      isActive
+        ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+        : 'text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400'
+    }`;
 
   return (
     <header
@@ -51,24 +60,36 @@ const Navbar = () => {
           {/* Brand Logo / Name */}
           <Link
             to="/"
-            className="flex items-center group focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-xl p-1"
+            className="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-blue-500 rounded-xl p-1"
             aria-label="Anuj Nigam Portfolio Home"
           >
+            <img
+              src={settings?.profileImageUrl || DEFAULT_AVATAR}
+              alt="Anuj Nigam"
+              onError={(e) => {
+                if (e.currentTarget.src !== DEFAULT_AVATAR) e.currentTarget.src = DEFAULT_AVATAR;
+              }}
+              className="w-9 h-9 rounded-full object-cover bg-gray-900 ring-2 ring-blue-500/60 group-hover:ring-blue-500 transition"
+            />
             <span className="font-extrabold text-xl tracking-tight text-gray-900 dark:text-white">
               Anuj Nigam<span className="text-blue-500">.</span>
             </span>
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden xl:flex items-center space-x-1 bg-gray-100/60 dark:bg-gray-900/60 p-1.5 rounded-2xl border border-gray-200/50 dark:border-gray-800/50 backdrop-blur-md">
+          <nav
+            aria-label="Main navigation"
+            className="hidden xl:flex items-center space-x-1 bg-gray-100/60 dark:bg-gray-900/60 p-1.5 rounded-2xl border border-gray-200/50 dark:border-gray-800/50 backdrop-blur-md"
+          >
             {navLinks.map((link) => (
-              <button
+              <NavLink
                 key={link.name}
-                onClick={() => handleNavClick(link.target)}
-                className="px-3 py-1.5 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white/50 dark:hover:bg-gray-800/50 transition-all duration-200 cursor-pointer"
+                to={link.path}
+                end={link.end}
+                className={desktopLinkClass}
               >
                 {link.name}
-              </button>
+              </NavLink>
             ))}
           </nav>
 
@@ -86,17 +107,22 @@ const Navbar = () => {
 
         {/* Mobile Dropdown */}
         {isOpen && (
-          <div className="xl:hidden mt-3 pt-3 max-h-[70vh] overflow-y-auto pb-4 border border-gray-200/80 dark:border-gray-800/80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-2xl px-4 shadow-2xl space-y-1">
+          <nav
+            aria-label="Mobile navigation"
+            className="xl:hidden mt-3 pt-3 max-h-[70vh] overflow-y-auto pb-4 border border-gray-200/80 dark:border-gray-800/80 bg-white/95 dark:bg-gray-900/95 backdrop-blur-2xl rounded-2xl px-4 shadow-2xl space-y-1"
+          >
             {navLinks.map((link) => (
-              <button
+              <NavLink
                 key={link.name}
-                onClick={() => handleNavClick(link.target)}
-                className="w-full text-left flex items-center px-4 py-3 rounded-xl text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-blue-50 dark:hover:bg-blue-950/40 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer"
+                to={link.path}
+                end={link.end}
+                onClick={() => setIsOpen(false)}
+                className={mobileLinkClass}
               >
                 {link.name}
-              </button>
+              </NavLink>
             ))}
-          </div>
+          </nav>
         )}
       </div>
     </header>
