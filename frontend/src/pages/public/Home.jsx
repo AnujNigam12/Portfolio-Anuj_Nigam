@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useOutletContext, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import API from '../../services/api';
+import { useApi } from '../../services/dataCache';
+import { SkeletonGrid, ServerWakingNotice } from '../../components/LoadingSpinner';
 import {
   Github,
   Linkedin,
@@ -37,15 +39,18 @@ import {
 
 const Home = () => {
   const { settings } = useOutletContext();
-  const [skills, setSkills] = useState([]);
-  const [projects, setProjects] = useState([]);
-  const [experience, setExperience] = useState([]);
-  const [education, setEducation] = useState([]);
-  const [certifications, setCertifications] = useState([]);
-  const [achievements, setAchievements] = useState([]);
-  const [githubStats, setGithubStats] = useState(null);
-  const [leetcodeStats, setLeetcodeStats] = useState(null);
-  const [loading, setLoading] = useState(true);
+
+  // All of these are served from one shared /bootstrap request and cached between visits
+  const { data: skills, loading: skillsLoading } = useApi('/skills', []);
+  const { data: projects, loading: projectsLoading } = useApi('/projects', []);
+  const { data: experience, loading: experienceLoading } = useApi('/experience', []);
+  const { data: education, loading: educationLoading } = useApi('/education', []);
+  const { data: certifications, loading: certificationsLoading } = useApi('/certifications', []);
+  const { data: achievements, loading: achievementsLoading } = useApi('/achievements', []);
+  const { data: githubStats } = useApi('/github');
+  const { data: leetcodeStats } = useApi('/leetcode');
+
+  const booting = projectsLoading || skillsLoading;
 
   const [activeExperienceId, setActiveExperienceId] = useState(null);
 
@@ -54,47 +59,6 @@ const Home = () => {
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [formSuccess, setFormSuccess] = useState('');
   const [formError, setFormError] = useState('');
-
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [
-          skillsRes,
-          projectsRes,
-          expRes,
-          eduRes,
-          certRes,
-          achRes,
-          githubRes,
-          leetcodeRes,
-        ] = await Promise.allSettled([
-          API.get('/skills'),
-          API.get('/projects'),
-          API.get('/experience'),
-          API.get('/education'),
-          API.get('/certifications'),
-          API.get('/achievements'),
-          API.get('/github'),
-          API.get('/leetcode'),
-        ]);
-
-        if (skillsRes.status === 'fulfilled' && skillsRes.value.data.success) setSkills(skillsRes.value.data.data);
-        if (projectsRes.status === 'fulfilled' && projectsRes.value.data.success) setProjects(projectsRes.value.data.data);
-        if (expRes.status === 'fulfilled' && expRes.value.data.success) setExperience(expRes.value.data.data);
-        if (eduRes.status === 'fulfilled' && eduRes.value.data.success) setEducation(eduRes.value.data.data);
-        if (certRes.status === 'fulfilled' && certRes.value.data.success) setCertifications(certRes.value.data.data);
-        if (achRes.status === 'fulfilled' && achRes.value.data.success) setAchievements(achRes.value.data.data);
-        if (githubRes.status === 'fulfilled' && githubRes.value.data.success) setGithubStats(githubRes.value.data.data);
-        if (leetcodeRes.status === 'fulfilled' && leetcodeRes.value.data.success) setLeetcodeStats(leetcodeRes.value.data.data);
-      } catch (err) {
-        console.error('Error fetching home data:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
 
   const handleContactSubmit = async (e) => {
     e.preventDefault();
@@ -140,6 +104,8 @@ const Home = () => {
 
   return (
     <div className="space-y-16 pb-16">
+      <ServerWakingNotice active={booting} />
+
       {/* HERO SECTION */}
       <section id="hero" className="relative min-h-[85vh] flex items-center px-4 sm:px-6 lg:px-8 pt-4 overflow-hidden">
         <div className="absolute inset-0 -z-10 pointer-events-none">
@@ -272,7 +238,7 @@ const Home = () => {
             transition={{ duration: 0.8, delay: 0.2, ease: 'easeOut' }}
             className="lg:col-span-5 relative flex justify-center items-center"
           >
-            <div className="relative w-full max-w-md aspect-square rounded-3xl p-1 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-2xl shadow-indigo-500/20">
+            <div className="relative w-full max-w-md aspect-[4/5] sm:aspect-square rounded-3xl p-1 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-2xl shadow-indigo-500/20">
               <div className="w-full h-full rounded-[22px] bg-gray-950/90 backdrop-blur-xl p-6 flex flex-col justify-between overflow-hidden relative border border-white/10">
                 {/* Floating Ambient Color Spheres */}
                 <motion.div
@@ -330,11 +296,11 @@ const Home = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md text-left">
                       <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Development</span>
-                      <span className="text-sm font-extrabold text-blue-400 font-mono">JS / ReactJS / NextJS / NodeJS</span>
+                      <span className="text-sm font-extrabold text-blue-400 font-mono break-words">JS / ReactJS / NextJS / NodeJS</span>
                     </div>
                     <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md text-left">
                       <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider block">Database & Data</span>
-                      <span className="text-sm font-extrabold text-emerald-400 font-mono">MySQL / MongoDB / Supabase</span>
+                      <span className="text-sm font-extrabold text-emerald-400 font-mono break-words">MySQL / MongoDB / Supabase</span>
                     </div>
                   </div>
                 </div>
@@ -363,7 +329,7 @@ const Home = () => {
         transition={{ duration: 0.7, ease: 'easeOut' }}
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"
       >
-        <div className="glass-card rounded-3xl p-8 sm:p-10 relative overflow-hidden">
+        <div className="glass-card rounded-3xl p-5 sm:p-8 lg:p-10 relative overflow-hidden">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
             <div className="lg:col-span-1 flex flex-col items-center lg:items-start text-center lg:text-left">
               <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full p-1.5 bg-gradient-to-tr from-blue-500 via-indigo-500 to-purple-600 shadow-xl">
@@ -428,6 +394,8 @@ const Home = () => {
           </p>
         </div>
 
+        {skillsLoading && <SkeletonGrid count={3} height="h-40" />}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {Object.entries(skillsByCategory).map(([category, items], catIdx) => {
             const CategoryIcon = getCategoryIcon(category);
@@ -477,6 +445,14 @@ const Home = () => {
             Key applications designed and developed end-to-end.
           </p>
         </div>
+
+        {projectsLoading && (
+          <SkeletonGrid
+            count={3}
+            height="h-96"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          />
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {projects.slice(0, 3).map((project, projIdx) => (
@@ -574,7 +550,7 @@ const Home = () => {
         className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8"
       >
         <div className="space-y-2 text-left">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white flex items-center gap-3">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white flex flex-wrap items-center gap-x-3 gap-y-2">
             <span>Experience & Trainee Roles</span>
             <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-500/10 text-blue-500 border border-blue-500/20">
               Horizontal Timeline
@@ -586,6 +562,8 @@ const Home = () => {
         </div>
 
         {/* Horizontal Scrollable Timeline */}
+        {experienceLoading && <SkeletonGrid count={3} height="h-48" />}
+
         <div className="relative py-8">
           {/* Horizontal Connecting Line */}
           <div className="absolute top-12 left-0 right-0 h-1 bg-gradient-to-r from-blue-500/20 via-indigo-500/40 to-blue-500/20 -z-0 rounded-full"></div>
@@ -596,7 +574,7 @@ const Home = () => {
               const isSelected = activeExperienceId === expId;
 
               return (
-                <div key={expId} className="flex-none w-80 sm:w-96 flex flex-col items-center group">
+                <div key={expId} className="flex-none w-[85vw] max-w-sm sm:w-96 flex flex-col items-center group">
                   {/* Pulsing Hotspot Icon Above Card */}
                   <button
                     onClick={() => setActiveExperienceId(isSelected ? null : expId)}
@@ -695,6 +673,8 @@ const Home = () => {
           </p>
         </div>
 
+        {educationLoading && <SkeletonGrid count={2} height="h-40" className="grid grid-cols-1 gap-6" />}
+
         <div className="space-y-6">
           {education.map((edu) => (
             <div key={edu._id || edu.institution} className="glass-card glass-card-hover p-6 sm:p-8 rounded-3xl space-y-4">
@@ -745,6 +725,10 @@ const Home = () => {
             Professional certifications and verified technical credentials.
           </p>
         </div>
+
+        {certificationsLoading && (
+          <SkeletonGrid count={2} height="h-40" className="grid grid-cols-1 md:grid-cols-2 gap-6" />
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {certifications.map((cert) => (
@@ -810,6 +794,10 @@ const Home = () => {
           </p>
         </div>
 
+        {achievementsLoading && (
+          <SkeletonGrid count={2} height="h-32" className="grid grid-cols-1 md:grid-cols-2 gap-6" />
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {achievements.map((ach) => (
             <div key={ach._id || ach.title} className="glass-card glass-card-hover p-6 rounded-3xl space-y-3">
@@ -850,7 +838,7 @@ const Home = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* GitHub Card */}
-          <div className="glass-card p-8 rounded-3xl space-y-6">
+          <div className="glass-card p-5 sm:p-8 rounded-3xl space-y-6">
             <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="p-3 rounded-2xl bg-gray-800 text-white">
@@ -913,7 +901,7 @@ const Home = () => {
           </div>
 
           {/* LeetCode Card */}
-          <div className="glass-card p-8 rounded-3xl space-y-6">
+          <div className="glass-card p-5 sm:p-8 rounded-3xl space-y-6">
             <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 pb-4">
               <div className="flex items-center gap-3">
                 <div className="p-3 rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
@@ -987,7 +975,7 @@ const Home = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Contact Info Sidebar */}
-          <div className="glass-card p-8 rounded-3xl space-y-6 flex flex-col justify-between">
+          <div className="glass-card p-5 sm:p-8 rounded-3xl space-y-6 flex flex-col justify-between">
             <div className="space-y-6">
               <h3 className="text-2xl font-bold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-800 pb-4">
                 Direct Contact
@@ -998,9 +986,9 @@ const Home = () => {
                   <div className="p-3 rounded-xl bg-blue-600 text-white">
                     <Mail className="w-5 h-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <span className="block text-xs font-bold uppercase text-gray-400">Email</span>
-                    <a href={`mailto:${settings?.email}`} className="text-sm font-semibold text-gray-900 dark:text-white hover:text-blue-500">
+                    <a href={`mailto:${settings?.email}`} className="text-sm font-semibold text-gray-900 dark:text-white hover:text-blue-500 break-all">
                       {settings?.email || 'anujnig.07@gmail.com'}
                     </a>
                   </div>
@@ -1059,7 +1047,7 @@ const Home = () => {
           </div>
 
           {/* Form */}
-          <div className="lg:col-span-2 glass-card p-8 sm:p-10 rounded-3xl shadow-xl">
+          <div className="lg:col-span-2 glass-card p-5 sm:p-8 lg:p-10 rounded-3xl shadow-xl">
             {formSuccess && (
               <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center gap-3 font-semibold text-sm">
                 <CheckCircle2 className="w-5 h-5 flex-shrink-0" />

@@ -1,6 +1,7 @@
 const express = require('express');
 const dotenv = require('dotenv');
 const cors = require('cors');
+const compression = require('compression');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const path = require('path');
@@ -16,6 +17,12 @@ dotenv.config();
 connectDB();
 
 const app = express();
+
+// Render / Vercel sit behind a reverse proxy: trust it so req.protocol reflects https
+app.set('trust proxy', 1);
+
+// Gzip API responses and static assets (JSON compresses ~70-80%)
+app.use(compression());
 
 // Security & Production Middlewares
 app.use(

@@ -1,31 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import API from '../../services/api';
+import { useApi } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { Search, Github, ExternalLink, ArrowRight, Star, Filter } from 'lucide-react';
 
 const ProjectsPage = () => {
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: projects, loading } = useApi('/projects', []);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTech, setSelectedTech] = useState('All');
-
-  useEffect(() => {
-    const fetchProjects = async () => {
-      try {
-        const res = await API.get('/projects');
-        if (res.data.success) {
-          setProjects(res.data.data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchProjects();
-  }, []);
 
   // Extract all unique technologies
   const allTechs = ['All', ...new Set(projects.flatMap((p) => p.technologies || []))];
@@ -33,7 +16,7 @@ const ProjectsPage = () => {
   const filteredProjects = projects.filter((project) => {
     const matchesSearch =
       project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.shortDescription.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (project.shortDescription || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.technologies?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchesTech = selectedTech === 'All' || project.technologies?.includes(selectedTech);
@@ -86,7 +69,7 @@ const ProjectsPage = () => {
 
       {/* Projects Grid */}
       {loading ? (
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       ) : filteredProjects.length === 0 ? (
         <div className="glass-card rounded-3xl p-12 text-center text-gray-500">
           <p className="text-lg font-semibold">No projects found matching your query.</p>

@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import LoadingSpinner from './components/LoadingSpinner';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
@@ -23,25 +24,32 @@ import AchievementsPage from './pages/public/AchievementsPage';
 import CodingProfilesPage from './pages/public/CodingProfilesPage';
 import ContactPage from './pages/public/ContactPage';
 
-// Admin Pages
-import Login from './pages/admin/Login';
-import Dashboard from './pages/admin/Dashboard';
-import AdminProjects from './pages/admin/AdminProjects';
-import AdminSkills from './pages/admin/AdminSkills';
-import AdminExperience from './pages/admin/AdminExperience';
-import AdminEducation from './pages/admin/AdminEducation';
-import AdminCertifications from './pages/admin/AdminCertifications';
-import AdminAchievements from './pages/admin/AdminAchievements';
-import AdminMessages from './pages/admin/AdminMessages';
-import AdminIntegrations from './pages/admin/AdminIntegrations';
-import AdminSyncLogs from './pages/admin/AdminSyncLogs';
-import AdminSettings from './pages/admin/AdminSettings';
+// Admin pages are loaded on demand so public visitors never download them
+const Login = lazy(() => import('./pages/admin/Login'));
+const Dashboard = lazy(() => import('./pages/admin/Dashboard'));
+const AdminProjects = lazy(() => import('./pages/admin/AdminProjects'));
+const AdminSkills = lazy(() => import('./pages/admin/AdminSkills'));
+const AdminExperience = lazy(() => import('./pages/admin/AdminExperience'));
+const AdminEducation = lazy(() => import('./pages/admin/AdminEducation'));
+const AdminCertifications = lazy(() => import('./pages/admin/AdminCertifications'));
+const AdminAchievements = lazy(() => import('./pages/admin/AdminAchievements'));
+const AdminMessages = lazy(() => import('./pages/admin/AdminMessages'));
+const AdminIntegrations = lazy(() => import('./pages/admin/AdminIntegrations'));
+const AdminSyncLogs = lazy(() => import('./pages/admin/AdminSyncLogs'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
 
 function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <Router>
+          <Suspense
+            fallback={
+              <div className="min-h-screen flex items-center justify-center">
+                <LoadingSpinner size="lg" />
+              </div>
+            }
+          >
           <Routes>
             {/* PUBLIC MULTI-PAGE ROUTES */}
             <Route element={<PublicLayout />}>
@@ -82,6 +90,7 @@ function App() {
             {/* FALLBACK CATCH-ALL ROUTE */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </Router>
       </AuthProvider>
     </ThemeProvider>

@@ -1,37 +1,53 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import API from '../../services/api';
+import { getCached } from '../../services/dataCache';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import { ArrowLeft, Github, ExternalLink, Calendar, Code2 } from 'lucide-react';
 
+// The projects list is usually already cached, so a project can be shown instantly
+const findInCachedList = (slug) =>
+  getCached('/projects')?.data?.find((p) => p.slug === slug || p._id === slug) || null;
+
 const ProjectDetail = () => {
   const { slug } = useParams();
-  const [project, setProject] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [project, setProject] = useState(() => findInCachedList(slug));
+  const [loading, setLoading] = useState(() => !findInCachedList(slug));
   const [error, setError] = useState('');
 
   useEffect(() => {
+    let active = true;
+    const seed = findInCachedList(slug);
+    setProject(seed);
+    setLoading(!seed);
+    setError('');
+
     const fetchProject = async () => {
       try {
         const res = await API.get(`/projects/${slug}`);
+        if (!active) return;
         if (res.data.success) {
           setProject(res.data.data);
-        } else {
+        } else if (!seed) {
           setError('Project not found');
         }
       } catch (err) {
-        setError(err.response?.data?.message || 'Error loading project');
+        if (active && !seed) setError(err.response?.data?.message || 'Error loading project');
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     fetchProject();
+
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (loading) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
-        <LoadingSpinner size="lg" />
+        <LoadingSpinner size="lg" hint />
       </div>
     );
   }

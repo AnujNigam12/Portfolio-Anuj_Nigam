@@ -32,7 +32,7 @@ const AdminSettings = () => {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const res = await API.get('/settings');
+        const res = await API.get('/admin/settings');
         if (res.data.success && res.data.data) {
           setFormData(res.data.data);
         }

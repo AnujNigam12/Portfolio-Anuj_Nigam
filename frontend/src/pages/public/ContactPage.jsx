@@ -44,7 +44,7 @@ const ContactPage = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Contact Info Sidebar */}
-        <div className="glass-card p-8 rounded-3xl space-y-6 flex flex-col justify-between">
+        <div className="glass-card p-5 sm:p-8 rounded-3xl space-y-6 flex flex-col justify-between">
           <div className="space-y-6">
             <h2 className="text-2xl font-bold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-800 pb-4">
               Direct Contact
@@ -55,9 +55,9 @@ const ContactPage = () => {
                 <div className="p-3 rounded-xl bg-blue-600 text-white">
                   <Mail className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="block text-xs font-bold uppercase text-gray-400">Email</span>
-                  <a href={`mailto:${settings?.email}`} className="text-sm font-semibold text-gray-900 dark:text-white hover:text-blue-500">
+                  <a href={`mailto:${settings?.email}`} className="text-sm font-semibold text-gray-900 dark:text-white hover:text-blue-500 break-all">
                     {settings?.email || 'anujnig.07@gmail.com'}
                   </a>
                 </div>
@@ -116,7 +116,7 @@ const ContactPage = () => {
         </div>
 
         {/* Form */}
-        <div className="lg:col-span-2 glass-card p-8 sm:p-10 rounded-3xl">
+        <div className="lg:col-span-2 glass-card p-5 sm:p-8 lg:p-10 rounded-3xl">
           {success && (
             <div className="mb-6 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 text-sm font-bold flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5" />
